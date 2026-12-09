@@ -1,0 +1,41 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>Edit Expense</h1>
+
+<form action="/edit/{{ expense.id }}" method="post"
+      class="expense-form">
+
+    <label>Expense Title</label>
+    <input type="text" name="title"
+           value="{{ expense.title }}" required>
+
+    <label>Amount</label>
+    <input type="number" name="amount"
+           value="{{ expense.amount }}" step="0.01" min="0.01" required>
+
+    <label>Category</label>
+    <select name="category" required>
+        {% for cat in ['Food','Travel','Shopping','Education',
+                       'Entertainment','Health','Other'] %}
+        <option value="{{ cat }}"
+            {% if expense.category == cat %}selected{% endif %}>
+            {{ cat }}
+        </option>
+        {% endfor %}
+    </select>
+
+    <label>Date</label>
+    <input type="date" name="expense_date"
+           value="{{ expense.expense_date }}" required>
+
+    <label>Description</label>
+    <textarea name="description">{{ expense.description or '' }}</textarea>
+
+    <button type="submit">Update Expense</button>
+
+</form>
+
+{% endblock %}

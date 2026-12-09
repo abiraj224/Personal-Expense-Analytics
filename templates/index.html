@@ -1,0 +1,83 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>Dashboard</h1>
+<p>Manage and track your daily expenses.</p>
+
+<div class="cards">
+
+    <div class="card">
+        <h3>Total Expenses</h3>
+        <h2>₹ {{ total }}</h2>
+    </div>
+
+    <div class="card">
+        <h3>Total Transactions</h3>
+        <h2>{{ count }}</h2>
+    </div>
+
+    <div class="card">
+        <h3>Categories</h3>
+        <h2>{{ categories }}</h2>
+    </div>
+
+</div>
+
+<h2>Category Analytics</h2>
+
+<table>
+    <tr>
+        <th>Category</th>
+        <th>Total Amount</th>
+    </tr>
+
+    {% for item in category_data %}
+    <tr>
+        <td>{{ item[0] }}</td>
+        <td>₹ {{ item[1] }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+<div class="heading">
+    <h2>Expense History</h2>
+    <a href="/add" class="btn">+ Add Expense</a>
+</div>
+
+<table>
+    <tr>
+        <th>ID</th>
+        <th>Title</th>
+        <th>Amount</th>
+        <th>Category</th>
+        <th>Date</th>
+        <th>Actions</th>
+    </tr>
+
+    {% for expense in expenses %}
+    <tr>
+        <td>{{ expense.id }}</td>
+        <td>{{ expense.title }}</td>
+        <td>₹ {{ expense.amount }}</td>
+        <td>{{ expense.category }}</td>
+        <td>{{ expense.expense_date }}</td>
+        <td>
+            <a href="/edit/{{ expense.id }}">Edit</a>
+            |
+            <a href="/delete/{{ expense.id }}"
+               onclick="return confirm('Delete this expense?')">
+               Delete
+            </a>
+        </td>
+    </tr>
+    {% else %}
+    <tr>
+        <td colspan="6">No expenses found.</td>
+    </tr>
+    {% endfor %}
+
+</table>
+
+{% endblock %}

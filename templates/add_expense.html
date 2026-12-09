@@ -1,0 +1,38 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>Add New Expense</h1>
+
+<form action="/add" method="post" class="expense-form">
+
+    <label>Expense Title</label>
+    <input type="text" name="title" required>
+
+    <label>Amount</label>
+    <input type="number" name="amount" step="0.01" min="0.01" required>
+
+    <label>Category</label>
+    <select name="category" required>
+        <option value="">Select Category</option>
+        <option>Food</option>
+        <option>Travel</option>
+        <option>Shopping</option>
+        <option>Education</option>
+        <option>Entertainment</option>
+        <option>Health</option>
+        <option>Other</option>
+    </select>
+
+    <label>Date</label>
+    <input type="date" name="expense_date" required>
+
+    <label>Description</label>
+    <textarea name="description"></textarea>
+
+    <button type="submit">Save Expense</button>
+
+</form>
+
+{% endblock %}
