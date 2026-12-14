@@ -1,0 +1,136 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | ExpenseTrack</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body class="auth-body">
+
+<div class="auth-container">
+
+    <section class="auth-left">
+
+        <div class="brand auth-brand">
+            <div class="brand-icon">₹</div>
+            <h2>ExpenseTrack</h2>
+        </div>
+
+        <div class="auth-hero">
+            <small>PERSONAL FINANCE, SIMPLIFIED</small>
+
+            <h1>Make every<br>rupee count.</h1>
+
+            <p>
+                Track your daily expenses, understand your spending
+                and take control of your financial future.
+            </p>
+
+            <div class="auth-points">
+                <p>✓ Track everyday expenses</p>
+                <p>✓ Understand spending categories</p>
+                <p>✓ Manage your money easily</p>
+            </div>
+        </div>
+
+        <small class="auth-footer">
+            A smarter way to manage your money.
+        </small>
+
+    </section>
+
+
+    <section class="auth-right">
+
+        <div class="auth-content">
+
+            <small class="section-label">YOUR FINANCE SPACE</small>
+
+            <h2>Welcome to ExpenseTrack</h2>
+
+            <p class="subtitle">
+                Sign in or create your account to get started.
+            </p>
+
+            {% if error %}
+                <div class="error-message">{{ error }}</div>
+            {% endif %}
+
+
+            <div class="auth-card">
+
+                <h3>Sign in</h3>
+                <p>Enter your registered details.</p>
+
+                <form action="/login" method="POST">
+
+                    <label>Full Name</label>
+
+                    <input type="text"
+                           name="name"
+                           placeholder="Enter your name"
+                           required>
+
+                    <label>Phone Number</label>
+
+                    <input type="tel"
+                           name="phone"
+                           pattern="[0-9]{10,15}"
+                           placeholder="Enter phone number"
+                           required>
+
+                    <button class="btn primary-btn full-btn">
+                        Login to Account →
+                    </button>
+
+                </form>
+
+            </div>
+
+
+            <div class="auth-card register-card">
+
+                <h3>Create Account</h3>
+                <p>New user? Register your account.</p>
+
+                <form action="/register" method="POST">
+
+                    <label>Full Name</label>
+
+                    <input type="text"
+                           name="name"
+                           placeholder="Enter your name"
+                           required>
+
+                    <label>Phone Number</label>
+
+                    <input type="tel"
+                           name="phone"
+                           pattern="[0-9]{10,15}"
+                           placeholder="Enter phone number"
+                           required>
+
+                    <button class="btn outline-btn full-btn">
+                        Create Account →
+                    </button>
+
+                </form>
+
+            </div>
+
+            <div class="copyright">
+                © 2026 ExpenseTrack. All rights reserved.
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
+</body>
+</html>

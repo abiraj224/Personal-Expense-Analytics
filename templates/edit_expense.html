@@ -3,39 +3,97 @@
 
 {% block content %}
 
-<h1>Edit Expense</h1>
+<div class="edit-page">
+    <div class="edit-header">
+        <div>
+            <h1>Edit Expense</h1>
+            <p>Update your expense details below.</p>
+        </div>
+        <a href="/transactions" class="edit-back-btn">← Back to Transactions</a>
+    </div>
 
-<form action="/edit/{{ expense.id }}" method="post"
-      class="expense-form">
+    <div class="edit-card">
+        <div class="edit-card-heading">
+            <div class="edit-icon">✎</div>
+            <div>
+                <h2>Expense Information</h2>
+                <p>Make changes to your transaction.</p>
+            </div>
+        </div>
 
-    <label>Expense Title</label>
-    <input type="text" name="title"
-           value="{{ expense.title }}" required>
+        <form action="/edit/{{ expense.id }}" method="POST">
 
-    <label>Amount</label>
-    <input type="number" name="amount"
-           value="{{ expense.amount }}" step="0.01" min="0.01" required>
+            <div class="edit-form-group">
+                <label for="title">Expense Title</label>
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    value="{{ expense.title }}"
+                    placeholder="Enter expense title"
+                    maxlength="100"
+                    required
+                >
+            </div>
 
-    <label>Category</label>
-    <select name="category" required>
-        {% for cat in ['Food','Travel','Shopping','Education',
-                       'Entertainment','Health','Other'] %}
-        <option value="{{ cat }}"
-            {% if expense.category == cat %}selected{% endif %}>
-            {{ cat }}
-        </option>
-        {% endfor %}
-    </select>
+            <div class="edit-form-row">
+                <div class="edit-form-group">
+                    <label for="amount">Amount (₹)</label>
+                    <input
+                        type="number"
+                        id="amount"
+                        name="amount"
+                        value="{{ expense.amount }}"
+                        min="0.01"
+                        step="0.01"
+                        required
+                    >
+                </div>
 
-    <label>Date</label>
-    <input type="date" name="expense_date"
-           value="{{ expense.expense_date }}" required>
+                <div class="edit-form-group">
+                    <label for="category">Category</label>
+                    <select id="category" name="category" required>
+                        {% for category in ['Food', 'Travel', 'Shopping', 'Bills', 'Education', 'Health', 'Entertainment', 'Other'] %}
+                        <option value="{{ category }}"
+                            {% if expense.category == category %}selected{% endif %}>
+                            {{ category }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
 
-    <label>Description</label>
-    <textarea name="description">{{ expense.description or '' }}</textarea>
+            <div class="edit-form-group">
+                <label for="expense_date">Expense Date</label>
+                <input
+                    type="date"
+                    id="expense_date"
+                    name="expense_date"
+                    value="{{ expense.expense_date }}"
+                    required
+                >
+            </div>
 
-    <button type="submit">Update Expense</button>
+            <div class="edit-form-group">
+                <label for="description">Description</label>
+                <textarea
+                    id="description"
+                    name="description"
+                    rows="4"
+                    maxlength="255"
+                    placeholder="Enter description"
+                >{{ expense.description or '' }}</textarea>
+            </div>
 
-</form>
+            <div class="edit-form-actions">
+                <a href="/transactions" class="edit-cancel-btn">Cancel</a>
+                <button type="submit" class="edit-save-btn">
+                    Save Changes
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
 
 {% endblock %}

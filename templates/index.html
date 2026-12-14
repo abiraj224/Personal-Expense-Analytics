@@ -1,83 +1,258 @@
 
 {% extends "base.html" %}
 
+{% block title %}Dashboard | ExpenseTrack{% endblock %}
+{% block page_heading %}Dashboard{% endblock %}
+
 {% block content %}
 
-<h1>Dashboard</h1>
-<p>Manage and track your daily expenses.</p>
+<div class="page-heading">
 
-<div class="cards">
-
-    <div class="card">
-        <h3>Total Expenses</h3>
-        <h2>₹ {{ total }}</h2>
+    <div>
+        <small class="section-label">OVERVIEW</small>
+        <h1>Welcome back, {{ user.name }}!</h1>
+        <p>Here is your financial overview.</p>
     </div>
 
-    <div class="card">
-        <h3>Total Transactions</h3>
-        <h2>{{ count }}</h2>
+    <a href="/add" class="btn primary-btn">
+        + Add Expense
+    </a>
+
+</div>
+
+
+<div class="stats-grid">
+
+    <div class="stat-card featured">
+        <div class="stat-top">
+            <span>Total Expenses</span>
+            <span class="stat-icon">₹</span>
+        </div>
+
+        <h2>₹ {{ "%.2f"|format(total_expenses or 0) }}</h2>
+        <small>All recorded spending</small>
     </div>
 
-    <div class="card">
-        <h3>Categories</h3>
-        <h2>{{ categories }}</h2>
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <span>Transactions</span>
+            <span class="stat-icon blue">⇄</span>
+        </div>
+
+        <h2>{{ expenses|length }}</h2>
+        <small>Recorded expenses</small>
+    </div>
+
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <span>Categories</span>
+            <span class="stat-icon pink">◈</span>
+        </div>
+
+        <h2>{{ category_totals|length }}</h2>
+        <small>Spending categories</small>
+    </div>
+
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <span>Average Expense</span>
+            <span class="stat-icon gold">↗</span>
+        </div>
+
+        <h2>
+            ₹ {{ "%.2f"|format((total_expenses or 0) / (expenses|length) if expenses|length else 0) }}
+        </h2>
+
+        <small>Per transaction</small>
     </div>
 
 </div>
 
-<h2>Category Analytics</h2>
 
-<table>
-    <tr>
-        <th>Category</th>
-        <th>Total Amount</th>
-    </tr>
+<div class="dashboard-grid">
 
-    {% for item in category_data %}
-    <tr>
-        <td>{{ item[0] }}</td>
-        <td>₹ {{ item[1] }}</td>
-    </tr>
-    {% endfor %}
-</table>
+    <div class="content-card">
 
-<div class="heading">
-    <h2>Expense History</h2>
-    <a href="/add" class="btn">+ Add Expense</a>
+        <div class="card-heading">
+            <div>
+                <h3>Spending by Category</h3>
+                <p>Understand where your money goes.</p>
+            </div>
+
+            <a href="/reports">View Reports →</a>
+        </div>
+
+
+        {% if category_totals %}
+
+            {% set max_category = category_totals|map(attribute='total')|max %}
+
+            {% for item in category_totals %}
+
+                <div class="category-item">
+
+                    <div class="category-info">
+                        <strong>{{ item.category }}</strong>
+
+                        <span>
+                            ₹ {{ "%.2f"|format(item.total or 0) }}
+                        </span>
+                    </div>
+
+                    <div class="progress">
+                        <div class="progress-fill"
+                             style="width: {{ (item.total / max_category * 100) if max_category else 0 }}%">
+                        </div>
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <div class="empty-state">
+                <h3>No category data yet</h3>
+                <p>Add expenses to see your spending breakdown.</p>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+
+    <div class="content-card">
+
+        <div class="card-heading">
+            <div>
+                <h3>Account Overview</h3>
+                <p>Your account details.</p>
+            </div>
+        </div>
+
+        <div class="account-row">
+            <span>Name</span>
+            <strong>{{ user.name }}</strong>
+        </div>
+
+        <div class="account-row">
+            <span>Phone</span>
+            <strong>{{ user.phone }}</strong>
+        </div>
+
+        <div class="account-row">
+            <span>Transactions</span>
+            <strong>{{ expenses|length }}</strong>
+        </div>
+
+        <div class="account-row">
+            <span>Total Spending</span>
+            <strong>₹ {{ "%.2f"|format(total_expenses or 0) }}</strong>
+        </div>
+
+        <a href="/add" class="btn soft-btn full-btn">
+            + Record Expense
+        </a>
+
+    </div>
+
 </div>
 
-<table>
-    <tr>
-        <th>ID</th>
-        <th>Title</th>
-        <th>Amount</th>
-        <th>Category</th>
-        <th>Date</th>
-        <th>Actions</th>
-    </tr>
 
-    {% for expense in expenses %}
-    <tr>
-        <td>{{ expense.id }}</td>
-        <td>{{ expense.title }}</td>
-        <td>₹ {{ expense.amount }}</td>
-        <td>{{ expense.category }}</td>
-        <td>{{ expense.expense_date }}</td>
-        <td>
-            <a href="/edit/{{ expense.id }}">Edit</a>
-            |
-            <a href="/delete/{{ expense.id }}"
-               onclick="return confirm('Delete this expense?')">
-               Delete
-            </a>
-        </td>
-    </tr>
+<div class="content-card table-card">
+
+    <div class="card-heading">
+        <div>
+            <h3>Recent Transactions</h3>
+            <p>Your latest expense records.</p>
+        </div>
+
+        <a href="/transactions">View All →</a>
+    </div>
+
+
+    {% if expenses %}
+
+    <div class="table-scroll">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Expense</th>
+                    <th>Amount</th>
+                    <th>Category</th>
+                    <th>Date</th>
+                    <th>Description</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for expense in expenses[:6] %}
+
+                <tr>
+
+                    <td>{{ expense.title }}</td>
+
+                    <td class="amount">
+                        ₹ {{ "%.2f"|format(expense.amount) }}
+                    </td>
+
+                    <td>
+                        <span class="category-badge">
+                            {{ expense.category }}
+                        </span>
+                    </td>
+
+                    <td>
+                        {{ expense.expense_date.strftime('%d %b %Y') if expense.expense_date else '' }}
+                    </td>
+
+                    <td>{{ expense.description or '—' }}</td>
+
+                    <td>
+                        <div class="action-buttons">
+
+                            <a href="/edit/{{ expense.id }}">Edit</a>
+
+                            <form action="/delete/{{ expense.id }}"
+                                  method="POST"
+                                  onsubmit="return confirm('Delete this expense?')">
+
+                                <button class="delete-btn">
+                                    Delete
+                                </button>
+
+                            </form>
+
+                        </div>
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
     {% else %}
-    <tr>
-        <td colspan="6">No expenses found.</td>
-    </tr>
-    {% endfor %}
 
-</table>
+        <div class="empty-state">
+            <h3>No expenses recorded yet</h3>
+            <p>Start tracking your expenses today.</p>
+            <a href="/add" class="btn primary-btn">Add First Expense</a>
+        </div>
+
+    {% endif %}
+
+</div>
 
 {% endblock %}

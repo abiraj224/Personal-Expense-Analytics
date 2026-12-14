@@ -1,232 +1,627 @@
 
 from fastapi import FastAPI, Request, Form
 from fastapi.responses import RedirectResponse
-from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
-from database import get_connection
-from abc import ABC, abstractmethod
+from starlette.middleware.sessions import SessionMiddleware
+from fastapi.templating import Jinja2Templates
 
-app = FastAPI()
+from datetime import date
+from decimal import Decimal, InvalidOperation
+
+from database import db
+
+
+# --------------------------------------------------
+# APP CONFIGURATION
+# --------------------------------------------------
+
+app = FastAPI(title="ExpenseTrack")
+
+app.add_middleware(
+    SessionMiddleware,
+    secret_key="replace-this-with-a-long-random-secret-key"
+)
+
+app.mount(
+    "/static",
+    StaticFiles(directory="static"),
+    name="static"
+)
 
 templates = Jinja2Templates(directory="templates")
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
+
+# --------------------------------------------------
+# CURRENT USER
+# --------------------------------------------------
+
+def get_current_user(request: Request):
+
+    user_id = request.session.get("user_id")
+
+    if not user_id:
+        return None
+
+    user = db.execute_query(
+        """
+        SELECT id, name, phone
+        FROM users
+        WHERE id = %s
+        """,
+        (user_id,),
+        fetch="one"
+    )
+
+    return user
 
 
-# OOPS: Class and Object
-class ExpenseDetails:
+# --------------------------------------------------
+# HOME
+# --------------------------------------------------
 
-    def __init__(self, title, amount, category, expense_date, description):
-        self.title = title
-        self.__amount = amount
-        self.category = category
-        self.expense_date = expense_date
-        self.description = description
-
-    # Encapsulation
-    def get_amount(self):
-        return self.__amount
-
-
-# OOPS: Abstraction
-class ExpenseOperations(ABC):
-
-    @abstractmethod
-    def calculate_total(self):
-        pass
-
-
-# OOPS: Inheritance
-class ExpenseManager(ExpenseOperations):
-
-    def calculate_total(self):
-        connection = get_connection()
-        cursor = connection.cursor()
-
-        cursor.execute("SELECT SUM(amount) FROM expenses")
-        result = cursor.fetchone()
-
-        cursor.close()
-        connection.close()
-
-        return float(result[0] or 0)
-
-
-# OOPS: Polymorphism
-class CategoryExpense(ExpenseOperations):
-
-    def calculate_total(self):
-        connection = get_connection()
-        cursor = connection.cursor()
-
-        cursor.execute("""
-            SELECT category, SUM(amount)
-            FROM expenses
-            GROUP BY category
-        """)
-
-        result = cursor.fetchall()
-
-        cursor.close()
-        connection.close()
-
-        return result
-
-
-# Dashboard
 @app.get("/")
-def home(request: Request):
+async def home(request: Request):
 
-    connection = get_connection()
-    cursor = connection.cursor(dictionary=True)
+    user = get_current_user(request)
 
-    cursor.execute("SELECT * FROM expenses ORDER BY expense_date DESC")
-    expenses = cursor.fetchall()
+    if user:
+        return RedirectResponse(
+            url="/dashboard",
+            status_code=303
+        )
 
-    cursor.execute("SELECT COUNT(*) AS count FROM expenses")
-    count = cursor.fetchone()["count"]
+    return RedirectResponse(
+        url="/login",
+        status_code=303
+    )
 
-    cursor.execute("SELECT COUNT(DISTINCT category) AS count FROM expenses")
-    categories = cursor.fetchone()["count"]
 
-    cursor.close()
-    connection.close()
+# --------------------------------------------------
+# LOGIN PAGE
+# --------------------------------------------------
 
-    total = ExpenseManager().calculate_total()
-    category_data = CategoryExpense().calculate_total()
+@app.get("/login")
+async def login_page(request: Request):
+
+    user = get_current_user(request)
+
+    if user:
+        return RedirectResponse(
+            url="/dashboard",
+            status_code=303
+        )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="login.html",
+        context={}
+    )
+
+
+# --------------------------------------------------
+# LOGIN
+# --------------------------------------------------
+
+@app.post("/login")
+async def login(
+    request: Request,
+    name: str = Form(...),
+    phone: str = Form(...)
+):
+
+    try:
+
+        user = db.execute_query(
+            """
+            SELECT id, name, phone
+            FROM users
+            WHERE name = %s AND phone = %s
+            """,
+            (name.strip(), phone.strip()),
+            fetch="one"
+        )
+
+        if not user:
+
+            return templates.TemplateResponse(
+                request=request,
+                name="login.html",
+                context={
+                    "error": "Invalid name or phone number."
+                }
+            )
+
+        request.session["user_id"] = user["id"]
+
+        return RedirectResponse(
+            url="/dashboard",
+            status_code=303
+        )
+
+    except Exception:
+
+        raise
+
+
+# --------------------------------------------------
+# REGISTER
+# --------------------------------------------------
+
+@app.post("/register")
+async def register(
+    request: Request,
+    name: str = Form(...),
+    phone: str = Form(...)
+):
+
+    name = name.strip()
+    phone = phone.strip()
+
+    if len(name) < 2 or not phone.isdigit() or not (10 <= len(phone) <= 15):
+
+        return templates.TemplateResponse(
+            request=request,
+            name="login.html",
+            context={
+                "error": "Enter a valid name and phone number."
+            }
+        )
+
+    try:
+
+        existing_user = db.execute_query(
+            """
+            SELECT id
+            FROM users
+            WHERE phone = %s
+            """,
+            (phone,),
+            fetch="one"
+        )
+
+        if existing_user:
+
+            return templates.TemplateResponse(
+                request=request,
+                name="login.html",
+                context={
+                    "error": "This phone number is already registered. Please login."
+                }
+            )
+
+        db.execute_query(
+            """
+            INSERT INTO users (name, phone)
+            VALUES (%s, %s)
+            """,
+            (name, phone)
+        )
+
+        user = db.execute_query(
+            """
+            SELECT id, name, phone
+            FROM users
+            WHERE phone = %s
+            """,
+            (phone,),
+            fetch="one"
+        )
+
+        if user:
+            request.session["user_id"] = user["id"]
+
+            return RedirectResponse(
+                url="/dashboard",
+                status_code=303
+            )
+
+        return templates.TemplateResponse(
+            request=request,
+            name="login.html",
+            context={
+                "error": "Registration failed. Please try again."
+            }
+        )
+
+    except Exception:
+
+        raise
+
+
+# --------------------------------------------------
+# DASHBOARD
+# --------------------------------------------------
+
+@app.get("/dashboard")
+async def dashboard(request: Request):
+
+    user = get_current_user(request)
+
+    if not user:
+        return RedirectResponse(
+            url="/login",
+            status_code=303
+        )
+
+    expenses = db.execute_query(
+        """
+        SELECT *
+        FROM expenses
+        WHERE user_id = %s
+        ORDER BY expense_date DESC, id DESC
+        """,
+        (user["id"],),
+        fetch="all"
+    )
+
+    category_totals = db.execute_query(
+        """
+        SELECT category, SUM(amount) AS total
+        FROM expenses
+        WHERE user_id = %s
+        GROUP BY category
+        ORDER BY total DESC
+        """,
+        (user["id"],),
+        fetch="all"
+    )
+
+    total_expenses = sum(
+        (row["amount"] for row in expenses),
+        Decimal("0.00")
+    )
 
     return templates.TemplateResponse(
         request=request,
         name="index.html",
         context={
+            "user": user,
             "expenses": expenses,
-            "total": total,
-            "count": count,
-            "categories": categories,
-            "category_data": category_data
+            "total_expenses": total_expenses,
+            "category_totals": category_totals
         }
     )
 
 
-# Add Expense Page
+# --------------------------------------------------
+# ADD EXPENSE PAGE
+# --------------------------------------------------
+
 @app.get("/add")
-def add_page(request: Request):
+async def add_expense_page(request: Request):
+
+    user = get_current_user(request)
+
+    if not user:
+        return RedirectResponse(
+            url="/login",
+            status_code=303
+        )
 
     return templates.TemplateResponse(
         request=request,
         name="add_expense.html",
-        context={}
+        context={
+            "user": user
+        }
     )
 
 
-# Save Expense
+# --------------------------------------------------
+# ADD EXPENSE
+# --------------------------------------------------
+
 @app.post("/add")
-def add_expense(
+async def add_expense(
+    request: Request,
     title: str = Form(...),
-    amount: float = Form(...),
+    amount: str = Form(...),
     category: str = Form(...),
     expense_date: str = Form(...),
     description: str = Form("")
 ):
 
-    expense = ExpenseDetails(
-        title, amount, category, expense_date, description
-    )
+    user = get_current_user(request)
 
-    connection = get_connection()
-    cursor = connection.cursor()
+    if not user:
+        return RedirectResponse(
+            url="/login",
+            status_code=303
+        )
 
-    cursor.execute("""
-        INSERT INTO expenses
-        (title, amount, category, expense_date, description)
-        VALUES (%s, %s, %s, %s, %s)
-    """, (
-        expense.title,
-        expense.get_amount(),
-        expense.category,
-        expense.expense_date,
-        expense.description
-    ))
+    try:
 
-    connection.commit()
-    cursor.close()
-    connection.close()
+        title = title.strip()
+        category = category.strip()
+        description = description.strip()
 
-    return RedirectResponse("/", status_code=303)
+        expense_amount = Decimal(amount)
+
+        parsed_date = date.fromisoformat(expense_date)
+
+        if not title or not category:
+            raise ValueError("Title and category are required.")
+
+        if not expense_amount.is_finite() or expense_amount <= 0:
+            raise ValueError("Enter a valid amount greater than zero.")
+
+        db.execute_query(
+            """
+            INSERT INTO expenses
+            (
+                user_id,
+                title,
+                amount,
+                category,
+                expense_date,
+                description
+            )
+            VALUES (%s, %s, %s, %s, %s, %s)
+            """,
+            (
+                user["id"],
+                title,
+                expense_amount,
+                category,
+                parsed_date,
+                description
+            )
+        )
+
+        return RedirectResponse(
+            url="/dashboard",
+            status_code=303
+        )
+
+    except (ValueError, InvalidOperation):
+
+        return templates.TemplateResponse(
+            request=request,
+            name="add_expense.html",
+            context={
+                "user": user,
+                "error": "Please enter valid expense details."
+            }
+        )
 
 
-# Edit Expense Page
+# --------------------------------------------------
+# EDIT EXPENSE PAGE
+# --------------------------------------------------
+
 @app.get("/edit/{expense_id}")
-def edit_page(request: Request, expense_id: int):
+async def edit_expense_page(
+    request: Request,
+    expense_id: int
+):
 
-    connection = get_connection()
-    cursor = connection.cursor(dictionary=True)
+    user = get_current_user(request)
 
-    cursor.execute(
-        "SELECT * FROM expenses WHERE id=%s",
-        (expense_id,)
+    if not user:
+        return RedirectResponse(
+            url="/login",
+            status_code=303
+        )
+
+    expense = db.execute_query(
+        """
+        SELECT *
+        FROM expenses
+        WHERE id = %s AND user_id = %s
+        """,
+        (expense_id, user["id"]),
+        fetch="one"
     )
 
-    expense = cursor.fetchone()
-
-    cursor.close()
-    connection.close()
-
-    if expense is None:
-        return RedirectResponse("/", status_code=303)
+    if not expense:
+        return RedirectResponse(
+            url="/dashboard",
+            status_code=303
+        )
 
     return templates.TemplateResponse(
         request=request,
         name="edit_expense.html",
-        context={"expense": expense}
+        context={
+            "user": user,
+            "expense": expense
+        }
     )
 
 
-# Update Expense
+# --------------------------------------------------
+# UPDATE EXPENSE
+# --------------------------------------------------
+
 @app.post("/edit/{expense_id}")
-def update_expense(
+async def update_expense(
+    request: Request,
     expense_id: int,
     title: str = Form(...),
-    amount: float = Form(...),
+    amount: str = Form(...),
     category: str = Form(...),
     expense_date: str = Form(...),
     description: str = Form("")
 ):
 
-    connection = get_connection()
-    cursor = connection.cursor()
+    user = get_current_user(request)
 
-    cursor.execute("""
-        UPDATE expenses
-        SET title=%s, amount=%s, category=%s,
-            expense_date=%s, description=%s
-        WHERE id=%s
-    """, (
-        title, amount, category,
-        expense_date, description, expense_id
-    ))
+    if not user:
+        return RedirectResponse(
+            url="/login",
+            status_code=303
+        )
 
-    connection.commit()
-    cursor.close()
-    connection.close()
-
-    return RedirectResponse("/", status_code=303)
-
-
-# Delete Expense
-@app.get("/delete/{expense_id}")
-def delete_expense(expense_id: int):
-
-    connection = get_connection()
-    cursor = connection.cursor()
-
-    cursor.execute(
-        "DELETE FROM expenses WHERE id=%s",
-        (expense_id,)
+    expense = db.execute_query(
+        """
+        SELECT *
+        FROM expenses
+        WHERE id = %s AND user_id = %s
+        """,
+        (expense_id, user["id"]),
+        fetch="one"
     )
 
-    connection.commit()
-    cursor.close()
-    connection.close()
+    if not expense:
+        return RedirectResponse(
+            url="/dashboard",
+            status_code=303
+        )
 
-    return RedirectResponse("/", status_code=303)
+    try:
+
+        expense_amount = Decimal(amount)
+        parsed_date = date.fromisoformat(expense_date)
+
+        title = title.strip()
+        category = category.strip()
+        description = description.strip()
+
+        if not title or not category:
+            raise ValueError("Title and category are required.")
+
+        if not expense_amount.is_finite() or expense_amount <= 0:
+            raise ValueError("Invalid amount.")
+
+        db.execute_query(
+            """
+            UPDATE expenses
+            SET
+                title = %s,
+                amount = %s,
+                category = %s,
+                expense_date = %s,
+                description = %s
+            WHERE id = %s AND user_id = %s
+            """,
+            (
+                title,
+                expense_amount,
+                category,
+                parsed_date,
+                description,
+                expense_id,
+                user["id"]
+            )
+        )
+
+        return RedirectResponse(
+            url="/dashboard",
+            status_code=303
+        )
+
+    except (ValueError, InvalidOperation):
+
+        expense["title"] = title
+        expense["amount"] = amount
+        expense["category"] = category
+        expense["description"] = description
+
+        return templates.TemplateResponse(
+            request=request,
+            name="edit_expense.html",
+            context={
+                "user": user,
+                "expense": expense,
+                "error": "Please enter valid expense details."
+            }
+        )
+
+
+# --------------------------------------------------
+# DELETE EXPENSE
+# --------------------------------------------------
+
+@app.post("/delete/{expense_id}")
+async def delete_expense(
+    request: Request,
+    expense_id: int
+):
+
+    user = get_current_user(request)
+
+    if not user:
+        return RedirectResponse(
+            url="/login",
+            status_code=303
+        )
+
+    db.execute_query(
+        """
+        DELETE FROM expenses
+        WHERE id = %s AND user_id = %s
+        """,
+        (expense_id, user["id"])
+    )
+
+    return RedirectResponse(
+        url="/dashboard",
+        status_code=303
+    )
+
+
+# --------------------------------------------------
+# TRANSACTIONS
+# --------------------------------------------------
+
+@app.get("/transactions")
+async def transactions_page(request: Request):
+
+    user = get_current_user(request)
+
+    if not user:
+        return RedirectResponse(
+            url="/login",
+            status_code=303
+        )
+
+    expenses = db.execute_query(
+        """
+        SELECT *
+        FROM expenses
+        WHERE user_id = %s
+        ORDER BY expense_date DESC, id DESC
+        """,
+        (user["id"],),
+        fetch="all"
+    )
+
+    category_totals = db.execute_query(
+        """
+        SELECT category, SUM(amount) AS total
+        FROM expenses
+        WHERE user_id = %s
+        GROUP BY category
+        """,
+        (user["id"],),
+        fetch="all"
+    )
+
+    total_expenses = sum(
+        (row["amount"] for row in expenses),
+        Decimal("0.00")
+    )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="transactions.html",
+        context={
+            "user": user,
+            "expenses": expenses,
+            "total_expenses": total_expenses,
+            "category_totals": category_totals
+        }
+    )
+# --------------------------------------------------
+# LOGOUT
+# --------------------------------------------------
+
+@app.get("/logout")
+async def logout(request: Request):
+
+    request.session.clear()
+
+    return RedirectResponse(
+        url="/login",
+        status_code=303
+    )

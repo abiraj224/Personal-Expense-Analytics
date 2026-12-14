@@ -1,0 +1,111 @@
+
+{% extends "base.html" %}
+
+{% block title %}Transactions | ExpenseTrack{% endblock %}
+{% block page_heading %}Transactions{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <small class="section-label">YOUR ACTIVITY</small>
+        <h1>All Transactions</h1>
+        <p>Manage and review your expense history.</p>
+    </div>
+
+    <a href="/add" class="btn primary-btn">+ Add Expense</a>
+</div>
+
+<div class="content-card table-card">
+
+    <div class="card-heading">
+        <div>
+            <h3>Transaction History</h3>
+            <p>Search and manage your expenses.</p>
+        </div>
+    </div>
+
+    <input type="search"
+           id="transactionSearch"
+           class="search-input"
+           placeholder="Search transactions...">
+
+    {% if expenses %}
+
+    <div class="table-scroll">
+
+        <table id="transactionsTable">
+
+            <thead>
+                <tr>
+                    <th>Expense</th>
+                    <th>Amount</th>
+                    <th>Category</th>
+                    <th>Date</th>
+                    <th>Description</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for expense in expenses %}
+
+                <tr>
+                    <td>{{ expense.title }}</td>
+
+                    <td class="amount">
+                        ₹ {{ "%.2f"|format(expense.amount) }}
+                    </td>
+
+                    <td>
+                        <span class="category-badge">
+                            {{ expense.category }}
+                        </span>
+                    </td>
+
+                    <td>
+                        {{ expense.expense_date.strftime('%d %b %Y') if expense.expense_date else '' }}
+                    </td>
+
+                    <td>{{ expense.description or '—' }}</td>
+
+                    <td>
+                        <div class="action-buttons">
+
+                            <a href="/edit/{{ expense.id }}">Edit</a>
+
+                            <form action="/delete/{{ expense.id }}"
+                                  method="POST"
+                                  onsubmit="return confirm('Delete this expense?')">
+
+                                <button class="delete-btn">Delete</button>
+
+                            </form>
+
+                        </div>
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+    <div class="empty-state">
+        <h3>No transactions found</h3>
+        <p>Add your first expense to see it here.</p>
+        <a href="/add" class="btn primary-btn">Add Expense</a>
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

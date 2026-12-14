@@ -2,37 +2,87 @@
 {% extends "base.html" %}
 
 {% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div>
+            <h1>Add Expense</h1>
+            <p>Record a new expense in your account.</p>
+        </div>
+        <a href="/transactions" class="btn btn-secondary">View Transactions</a>
+    </div>
 
-<h1>Add New Expense</h1>
+    <div class="form-card">
+        <form action="/add" method="POST">
 
-<form action="/add" method="post" class="expense-form">
+            <div class="form-group">
+                <label for="title">Expense Title</label>
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    placeholder="Enter expense title"
+                    maxlength="100"
+                    required
+                >
+            </div>
 
-    <label>Expense Title</label>
-    <input type="text" name="title" required>
+            <div class="form-group">
+                <label for="amount">Amount (₹)</label>
+                <input
+                    type="number"
+                    id="amount"
+                    name="amount"
+                    placeholder="Enter amount"
+                    min="0.01"
+                    step="0.01"
+                    required
+                >
+            </div>
 
-    <label>Amount</label>
-    <input type="number" name="amount" step="0.01" min="0.01" required>
+            <div class="form-group">
+                <label for="category">Category</label>
+                <select id="category" name="category" required>
+                    <option value="">Select Category</option>
+                    <option value="Food">Food</option>
+                    <option value="Travel">Travel</option>
+                    <option value="Shopping">Shopping</option>
+                    <option value="Bills">Bills</option>
+                    <option value="Education">Education</option>
+                    <option value="Health">Health</option>
+                    <option value="Entertainment">Entertainment</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
 
-    <label>Category</label>
-    <select name="category" required>
-        <option value="">Select Category</option>
-        <option>Food</option>
-        <option>Travel</option>
-        <option>Shopping</option>
-        <option>Education</option>
-        <option>Entertainment</option>
-        <option>Health</option>
-        <option>Other</option>
-    </select>
+            <div class="form-group">
+                <label for="expense_date">Expense Date</label>
+                <input
+                    type="date"
+                    id="expense_date"
+                    name="expense_date"
+                    required
+                >
+            </div>
 
-    <label>Date</label>
-    <input type="date" name="expense_date" required>
+            <div class="form-group">
+                <label for="description">Description</label>
+                <textarea
+                    id="description"
+                    name="description"
+                    rows="4"
+                    maxlength="255"
+                    placeholder="Enter description (optional)"
+                ></textarea>
+            </div>
 
-    <label>Description</label>
-    <textarea name="description"></textarea>
+            <div class="form-actions">
+                <a href="/dashboard" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">
+                    Save Expense
+                </button>
+            </div>
 
-    <button type="submit">Save Expense</button>
-
-</form>
-
+        </form>
+    </div>
+</div>
 {% endblock %}

@@ -1,22 +1,114 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Personal Expense Analytics</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}ExpenseTrack{% endblock %}</title>
+
     <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
+
 <body>
 
-    <nav class="navbar">
-        <h2>Expense Analytics</h2>
-        <a href="/">Dashboard</a>
-        <a href="/add">Add Expense</a>
-    </nav>
+<div class="app-container">
 
-    <div class="container">
-        {% block content %}
-        {% endblock %}
-    </div>
+    <aside class="sidebar" id="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">₹</div>
+            <div>
+                <h2>ExpenseTrack</h2>
+                <small>PERSONAL FINANCE</small>
+            </div>
+        </div>
+
+        <div class="menu-label">WORKSPACE</div>
+
+        <nav class="sidebar-menu">
+
+            <a href="/dashboard"
+               class="{% if request.url.path == '/dashboard' %}active{% endif %}">
+                <span>▦</span> Dashboard
+            </a>
+
+            <a href="/transactions"
+               class="{% if request.url.path == '/transactions' %}active{% endif %}">
+                <span>⇄</span> Transactions
+            </a>
+
+            <a href="/add"
+               class="{% if request.url.path == '/add' %}active{% endif %}">
+                <span>＋</span> Add Expense
+            </a>
+        </nav>
+
+        <div class="menu-label account-label">ACCOUNT</div>
+
+        <nav class="sidebar-menu">
+            <a href="/logout">
+                <span>↪</span> Logout
+            </a>
+        </nav>
+
+        <div class="sidebar-profile">
+            <div class="profile-avatar">
+                {{ user.name[0]|upper }}
+            </div>
+
+            <div>
+                <strong>{{ user.name }}</strong>
+                <small>Personal Account</small>
+            </div>
+        </div>
+
+    </aside>
+
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <button class="mobile-menu" type="button">
+    ☰
+</button>
+            <div>
+                <small class="top-label">PERSONAL FINANCE MANAGEMENT</small>
+                <h2>{% block page_heading %}Dashboard{% endblock %}</h2>
+            </div>
+
+            <div class="top-profile">
+                <div class="profile-avatar small">
+                    {{ user.name[0]|upper }}
+                </div>
+
+                <div>
+                    <strong>{{ user.name }}</strong>
+                    <small>{{ user.phone }}</small>
+                </div>
+            </div>
+
+        </header>
+
+
+        <section class="page-content">
+
+            {% block content %}
+            {% endblock %}
+
+        </section>
+
+
+        <footer class="footer">
+            <span>© 2026 ExpenseTrack</span>
+            <span>Manage your money with clarity.</span>
+        </footer>
+
+    </main>
+
+</div>
 
 </body>
 </html>
